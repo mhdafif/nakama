@@ -74,16 +74,34 @@ const repositoriesSchema = z.array(
 );
 
 function runGh(args: string[]) {
+  const env = getToolExecutionEnv();
+  const extraDirs: string[] = [];
+
+  if (process.env.NAKAMA_DESKTOP === "1") {
+    if (process.platform === "darwin") {
+      extraDirs.push("/opt/homebrew/bin", "/usr/local/bin");
+    } else if (process.platform === "win32" && process.env.ProgramFiles) {
+      extraDirs.push(path.join(process.env.ProgramFiles, "GitHub CLI"));
+    }
+  }
+
+  const installed =
+    extraDirs.length > 0
+      ? Bun.which(process.platform === "win32" ? "gh.exe" : "gh", {
+          PATH: [env.PATH, ...extraDirs].filter(Boolean).join(path.delimiter),
+        })
+      : null;
+
   return new Promise<
     | { kind: "ok"; stdout: string }
     | { kind: "missing" }
     | { kind: "signed-out" }
   >((resolve, reject) => {
     execFile(
-      "gh",
+      installed ?? "gh",
       args,
       {
-        env: getToolExecutionEnv(),
+        env,
         maxBuffer: GH_MAX_OUTPUT_BYTES,
         timeout: GH_TIMEOUT_MS,
         windowsHide: true,

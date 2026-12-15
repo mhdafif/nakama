@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
   chmodSync,
   existsSync,
@@ -274,6 +274,7 @@ describe("github repositories route", () => {
   );
 
   test("reports missing when gh is not installed", async () => {
+    using _which = spyOn(Bun, "which").mockReturnValue(null);
     const response = await listRepositories();
 
     expect(response.status).toBe(200);
